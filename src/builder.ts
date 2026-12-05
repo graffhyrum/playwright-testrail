@@ -1,6 +1,6 @@
-import TestRail from '@dlenroc/testrail';
-import ProcessEnvFacade from './util/ProcessEnvFacade';
-import {assertIsDefined, assertString} from './util/type_utils/assertions';
+import TestRail from "@dlenroc/testrail";
+import ProcessEnvFacade from "./util/ProcessEnvFacade.ts";
+import { assertIsDefined, assertString } from "./util/type_utils/assertions.ts";
 
 export const testrailBuilder = () => {
   const initializeClient = () => {
@@ -10,15 +10,15 @@ export const testrailBuilder = () => {
   };
 
   const initializeRun = async (client: TestRail) => {
-    let runId = ProcessEnvFacade.getValue('TESTRAIL_RUN_ID')
-      ? Number(ProcessEnvFacade.getValue('TESTRAIL_RUN_ID'))
+    let runId = ProcessEnvFacade.getValue("TESTRAIL_RUN_ID")
+      ? Number(ProcessEnvFacade.getValue("TESTRAIL_RUN_ID"))
       : undefined;
     const thisRun = runId ? await client.getRun(runId) : await buildRun(client);
-    assertIsDefined(thisRun, 'TestRail run is undefined.');
+    assertIsDefined(thisRun, "TestRail run is undefined.");
     runId = thisRun.id;
-    assertIsDefined(runId, 'TestRail run id is undefined.');
+    assertIsDefined(runId, "TestRail run id is undefined.");
     console.log(
-      `TestRail run: ${thisRun.name} (${thisRun.id})\n ${thisRun.url}`
+      `TestRail run: ${thisRun.name} (${thisRun.id})\n ${thisRun.url}`,
     );
     return thisRun;
   };
@@ -30,10 +30,10 @@ export const testrailBuilder = () => {
 };
 
 function getClient() {
-  const testRailUser = ProcessEnvFacade.getValueOrThrow('TESTRAIL_USERNAME');
+  const testRailUser = ProcessEnvFacade.getValueOrThrow("TESTRAIL_USERNAME");
   const testRailPassword =
-    ProcessEnvFacade.getValueOrThrow('TESTRAIL_PASSWORD');
-  const host = ProcessEnvFacade.getValueOrThrow('TESTRAIL_HOST');
+    ProcessEnvFacade.getValueOrThrow("TESTRAIL_PASSWORD");
+  const host = ProcessEnvFacade.getValueOrThrow("TESTRAIL_HOST");
   return new TestRail({
     host,
     username: testRailUser,
@@ -41,22 +41,26 @@ function getClient() {
   });
 }
 
-function testClient(client: TestRail) {
-  client
+function testClient(client: TestRail): Promise<void> {
+  return client
     .getCurrentUser()
-    .then(user => {
+    .then((user: { name: string; email: string }) => {
       console.log(`TestRail user: ${user.name} (${user.email})`);
     })
-    .catch(err => {
+    .catch((err: unknown) => {
       throw new Error(`TestRail authentication failed: ${err}`);
-    });
+    })
+    .then(() => undefined);
 }
+
+/** @internal Coverage-only export; not part of the public package API. */
+export const exposeTestClientForCoverage = testClient;
 
 async function buildRun(client: TestRail) {
   const date = new Date();
   const runName = `${
-    ProcessEnvFacade.getValue('TESTRAIL_RUN_BASE_NAME') ??
-    'Playwright Automated Test Run - '
+    ProcessEnvFacade.getValue("TESTRAIL_RUN_BASE_NAME") ??
+    "Playwright Automated Test Run - "
   } - ${date.toDateString()}`;
 
   const user = await client.getCurrentUser();
@@ -71,7 +75,7 @@ async function buildRun(client: TestRail) {
   };
 
   const projectId = Number(
-    ProcessEnvFacade.getValueOrThrow('TESTRAIL_PROJECT_ID')
+    ProcessEnvFacade.getValueOrThrow("TESTRAIL_PROJECT_ID"),
   );
   return client.addRun(projectId, payload);
 }

@@ -1,6 +1,6 @@
-import test, {expect} from '@playwright/test';
+import test, { expect } from "@playwright/test";
 
-test('C1 - sanity', async () => {
+test("C1 - sanity", async () => {
   expect(true).toBeTruthy();
 });
 
@@ -15,7 +15,7 @@ for (let i = 2; i < 10; i++) {
 }
 
 // eslint-disable-next-line no-empty-pattern
-test('C10 - test 10 flaky', async ({}, testInfo) => {
+test("C10 - test 10 flaky", async ({}, testInfo) => {
   if (testInfo.retry === 0) {
     test.fail();
   }

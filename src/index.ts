@@ -1,5 +1,5 @@
-import {Reporter, TestCase, TestResult} from '@playwright/test/reporter';
-import {TestCaseResult, TestRailPlugin} from './plugin';
+import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+import { TestRailPlugin, type TestCaseResult } from "./plugin.ts";
 
 /**
  * TestRailReporter is a Playwright test reporter that uploads test results to TestRail.

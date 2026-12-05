@@ -15,27 +15,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 9
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run vet
+
+      - run: bun run build
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-          cache: pnpm
 
       - name: Upgrade npm for trusted publishing
         run: npm install -g npm@latest
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-
-      - run: pnpm run build
-      - run: pnpm run lint
-      - run: pnpm run test
 
       - name: Publish to npm
         run: npm publish --access public

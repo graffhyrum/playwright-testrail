@@ -1,8 +1,8 @@
-import TestRail, {AddResultForCase} from '@dlenroc/testrail';
-import fs, {ReadStream} from 'fs';
-import {TestCase, TestResult} from '@playwright/test/reporter';
-import {testrailBuilder} from './builder';
-import ProcessEnvFacade from './util/ProcessEnvFacade';
+import TestRail, { type AddResultForCase } from "@dlenroc/testrail";
+import fs, { type ReadStream } from "node:fs";
+import type { TestCase, TestResult } from "@playwright/test/reporter";
+import { testrailBuilder } from "./builder.ts";
+import ProcessEnvFacade from "./util/ProcessEnvFacade.ts";
 
 export class TestRailPlugin {
   private client: TestRail;
@@ -12,7 +12,7 @@ export class TestRailPlugin {
   private constructor(
     client: TestRail,
     runInstance: TestRail.Run,
-    allCases: number[]
+    allCases: number[],
   ) {
     this.client = client;
     this.runInstance = runInstance;
@@ -30,12 +30,12 @@ export class TestRailPlugin {
   //region run
 
   static getAllCaseIdsFromAnnotations(
-    annotations: Array<{type: string; description?: string}>
+    annotations: Array<{ type: string; description?: string }>,
   ) {
     // TestRail annotations will have type: 'test_id' and the ID in the description
     const idArr: number[] = [];
-    annotations.forEach(annotation => {
-      if (annotation.type === 'test_id') {
+    annotations.forEach((annotation) => {
+      if (annotation.type === "test_id") {
         // TestRail case IDs are prefixed with 'C', so we need to remove it
         const caseId = Number(annotation.description?.substring(1));
         if (!isNaN(caseId)) {
@@ -48,10 +48,10 @@ export class TestRailPlugin {
 
   private static async getAllCasesInRun(
     client: TestRail,
-    runId: number
+    runId: number,
   ): Promise<number[]> {
     const tests = await client.getTests(runId);
-    return tests.map(result => result.case_id) ?? [];
+    return tests.map((result: { case_id: number }) => result.case_id) ?? [];
   }
 
   //endregion
@@ -75,7 +75,7 @@ export class TestRailPlugin {
       badCases = await this.findInvalidCases(this.allCases);
       console.log(badCases, `--${badCases.length} invalid cases found--\n`);
       // then remove them,
-      this.allCases = this.allCases.filter(id => !badCases.includes(id));
+      this.allCases = this.allCases.filter((id) => !badCases.includes(id));
       // then try to update the run again
       await this.updateRun(this.allCases);
     }
@@ -100,9 +100,9 @@ export class TestRailPlugin {
     const attachmentIds: number[] = [];
     for (const result of results) {
       // keep a list of tests to attempt attachment upload
-      const shouldUploadAttachments = result.testResult.status !== 'passed';
+      const shouldUploadAttachments = result.testResult.status !== "passed";
       const ids = TestRailPlugin.getAllCaseIdsFromAnnotations(
-        result.testCase.annotations
+        result.testCase.annotations,
       );
       if (shouldUploadAttachments) {
         attachmentIds.push(...ids);
@@ -116,26 +116,27 @@ export class TestRailPlugin {
       this.runInstance.id,
       {
         results: payload,
-      }
+      },
     );
 
     if (addResultRes) {
       for (const attachmentId of attachmentIds) {
-        const attachment = results.find(result =>
+        const attachment = results.find((result) =>
           TestRailPlugin.getAllCaseIdsFromAnnotations(
-            result.testCase.annotations
-          ).includes(attachmentId)
+            result.testCase.annotations,
+          ).includes(attachmentId),
         )?.testResult.attachments;
         if (attachment) {
           await Promise.all(
-            attachment.map(async attach => {
+            attachment.map(async (attach) => {
               const fileStream = await this.getFileStream(attach);
               if (!fileStream) return;
-              await this.tryUploadAttachment(
-                addResultRes.find(res => res.case_id === attachmentId)!,
-                fileStream
+              const resultForCase = addResultRes.find(
+                (res: { case_id: number }) => res.case_id === attachmentId,
               );
-            })
+              if (!resultForCase) return;
+              await this.tryUploadAttachment(resultForCase, fileStream);
+            }),
           );
         }
       }
@@ -143,7 +144,7 @@ export class TestRailPlugin {
   }
 
   async teardown() {
-    if (ProcessEnvFacade.getValue('CI') === 'true') {
+    if (ProcessEnvFacade.getValue("CI") === "true") {
       await this.closeRun(this.runInstance.id);
     }
     console.log(`All tests complete. Run: ${this.runInstance.url} updated.`);
@@ -153,9 +154,9 @@ export class TestRailPlugin {
 
   private parseResults(
     ids: number[],
-    testCaseResult: TestCaseResult
+    testCaseResult: TestCaseResult,
   ): AddResultForCase[] {
-    return ids.map(thisCaseId => {
+    return ids.map((thisCaseId) => {
       return this.generateResult(thisCaseId, testCaseResult);
     });
   }
@@ -173,11 +174,11 @@ export class TestRailPlugin {
   //region attachments
   private async getFileStream(attachment: Attachment) {
     const path = attachment.path;
-    if (path && fs.existsSync(path)) {
+    if (path && (await Bun.file(path).exists())) {
       return fs.createReadStream(path);
     } else {
       console.error(
-        `Attachment at ${path ?? '_path missing_'} does not exist.`
+        `Attachment at ${path ?? "_path missing_"} does not exist.`,
       );
       return undefined;
     }
@@ -185,7 +186,7 @@ export class TestRailPlugin {
 
   private async tryUploadAttachment(
     result: TestRail.Result,
-    fileStream: ReadStream
+    fileStream: ReadStream,
   ) {
     let attemptsLeft = 2;
     let done = false;
@@ -198,11 +199,11 @@ export class TestRailPlugin {
         if (attemptsLeft <= 0) {
           console.error(
             `Failed to upload attachment ${fileStream.path} to TestRail.\nCase: ${result.location}`,
-            e
+            e,
           );
         } else {
           console.warn(
-            `Failed to upload attachment ${fileStream.path} to TestRail. Retrying...`
+            `Failed to upload attachment ${fileStream.path} to TestRail. Retrying...`,
           );
         }
       }
@@ -212,11 +213,11 @@ export class TestRailPlugin {
   private generateComment(test: TestCaseResult, errorStr: string) {
     const currentEnv = test.testCase.titlePath()[1]; //0th element in the title is the env context
     const errorMessage =
-      `Errors----\n ${errorStr.replace(/\\n/g, '\n')}\n` +
+      `Errors----\n ${errorStr.replace(/\\n/g, "\n")}\n` +
       `stderr----\n ${test.testResult.stderr}\n` +
       `stdout----\n${test.testResult.stdout}\n` +
       `Retry# ${test.testResult.retry}`;
-    const passedMessage = 'Automated test passed.';
+    const passedMessage = "Automated test passed.";
     let outcomeMessage: string;
     if (test.testResult.error) {
       outcomeMessage = errorMessage;
@@ -228,7 +229,7 @@ export class TestRailPlugin {
 
   private removeAnsiCodes(str: string) {
     const ansiEscapeCodes = /\\u001b\[.*?m/g;
-    return str.replace(ansiEscapeCodes, '');
+    return str.replace(ansiEscapeCodes, "");
   }
 
   private getStatusId(test: TestCaseResult): number {
@@ -236,41 +237,37 @@ export class TestRailPlugin {
     const actualResult = test.testResult.status;
 
     switch (actualResult) {
-      case 'passed':
-        if (expectedResult === 'passed') {
-          return getCode('passed');
+      case "passed":
+        if (expectedResult === "passed") {
+          return getCode("passed");
         } else {
-          return getCode('retest');
+          return getCode("retest");
         }
-      case 'failed':
-        if (expectedResult === 'failed') {
-          return getCode('failed');
+      case "failed":
+        if (expectedResult === "failed") {
+          return getCode("failed");
         } else {
-          return getCode('retest');
+          return getCode("retest");
         }
-      case 'timedOut':
-        return getCode('retest');
-      case 'skipped':
-        return getCode('skipped');
-      case 'interrupted':
-        return getCode('retest');
+      case "timedOut":
+        return getCode("retest");
+      case "skipped":
+        return getCode("skipped");
+      case "interrupted":
+        return getCode("retest");
     }
 
     function getCode(status: StatusName): number {
       // TestRail status codes
       // 1:passed, 2:blocked, 3:untested, 4:retest, 5:failed, 6:skipped
       switch (status) {
-        case 'passed':
+        case "passed":
           return 1;
-        case 'blocked':
-          return 2;
-        case 'untested':
-          return 3;
-        case 'retest':
+        case "retest":
           return 4;
-        case 'failed':
+        case "failed":
           return 5;
-        case 'skipped':
+        case "skipped":
           return 6;
       }
     }
@@ -328,13 +325,7 @@ export interface TestCaseResult {
   testResult: TestResult;
 }
 
-type StatusName =
-  | 'passed'
-  | 'blocked'
-  | 'untested'
-  | 'retest'
-  | 'failed'
-  | 'skipped';
+type StatusName = "passed" | "retest" | "failed" | "skipped";
 
 /**
  * TestRail does not have their own alias for this
