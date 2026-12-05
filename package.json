@@ -45,7 +45,7 @@
   "scripts": {
     "build": "tsup src/index.ts --minify --dts --format cjs,esm --out-dir dist",
     "prepublishOnly": "bun run build",
-    "test": "bun test src scripts",
+    "test": "bun test --parallel=1 src scripts",
     "test:e2e": "playwright test",
     "test:coverage": "bun scripts/coverage-threshold.ts",
     "typecheck": "bun check",

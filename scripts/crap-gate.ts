@@ -1,7 +1,15 @@
 import { capture, type Capture } from "./capture.ts";
 
 const coverage = await capture(
-  ["bun", "test", "src", "scripts", "--coverage", "--coverage-reporter=lcov"],
+  [
+    "bun",
+    "test",
+    "--parallel=1",
+    "src",
+    "scripts",
+    "--coverage",
+    "--coverage-reporter=lcov",
+  ],
   { env: { AGENT: "1" } },
 );
 if (coverage.exitCode !== 0) fail("coverage", coverage);

@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
+import TestRailReporter from "./index.ts";
 import type { TestCase, TestResult } from "@playwright/test/reporter";
 import fs from "node:fs";
 import path from "node:path";
@@ -251,7 +260,10 @@ describe("TestRailPlugin integration", () => {
   });
 
   test("skips attachment upload when results are missing", async () => {
-    addResultsForCases.mockImplementationOnce(async () => []);
+    addResultsForCases.mockImplementationOnce(
+      async () =>
+        undefined as unknown as Awaited<ReturnType<typeof addResultsForCases>>,
+    );
     const plugin = await TestRailPlugin.create();
     await plugin.uploadAllResults([
       {
@@ -285,7 +297,7 @@ describe("TestRailPlugin integration", () => {
         }),
       },
     ]);
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(uploadAttempts).toBe(2);
     fs.rmSync(dir, { force: true, recursive: true });
   });
@@ -328,8 +340,34 @@ describe("TestRailPlugin integration", () => {
         }),
       },
     ]);
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(addAttachmentToResult).toHaveBeenCalled();
     fs.rmSync(dir, { force: true, recursive: true });
+  });
+});
+
+describe("TestRailReporter", () => {
+  test("skips TestRail when no annotations collected", async () => {
+    const createSpy = spyOn(TestRailPlugin, "create");
+    const reporter = new TestRailReporter();
+    await reporter.onEnd();
+    expect(createSpy).not.toHaveBeenCalled();
+    createSpy.mockRestore();
+  });
+
+  test("uploads when case annotations exist", async () => {
+    const createSpy = spyOn(TestRailPlugin, "create").mockResolvedValue({
+      updateRun: mock(async () => undefined),
+      uploadAllResults: mock(async () => undefined),
+      teardown: mock(async () => undefined),
+    } as unknown as Awaited<ReturnType<typeof TestRailPlugin.create>>);
+    const reporter = new TestRailReporter();
+    await reporter.onTestEnd(
+      testCase({ annotations: [annotation("C1")] }),
+      testResult(),
+    );
+    await reporter.onEnd();
+    expect(createSpy).toHaveBeenCalled();
+    createSpy.mockRestore();
   });
 });

@@ -10,7 +10,15 @@ if (import.meta.main) {
 
 async function main(): Promise<void> {
   const run = await capture(
-    ["bun", "test", "src", "scripts", "--coverage", "--coverage-reporter=lcov"],
+    [
+      "bun",
+      "test",
+      "--parallel=1",
+      "src",
+      "scripts",
+      "--coverage",
+      "--coverage-reporter=lcov",
+    ],
     {
       env: { AGENT: "1" },
     },
