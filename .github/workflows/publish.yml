@@ -1,27 +1,41 @@
 name: Publish
-on:
-  push:
-    branches:
-      - "main"
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
+    environment: npm
     steps:
-      - uses: actions/checkout@v3
-      - uses: pnpm/action-setup@v2
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
         with:
-          version: 7
-      - uses: actions/setup-node@v2
+          version: 9
+
+      - uses: actions/setup-node@v4
         with:
-          node-version: 21.x
-          cache: "pnpm"
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@latest
 
       - run: pnpm install --frozen-lockfile
-      - name: Create Release Pull Request or Publish
-        id: changesets
-        uses: changesets/action@v1
-        with:
-          publish: pnpm run build
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm run build
+      - run: pnpm run lint
+      - run: pnpm run test
+
+      - name: Publish to npm
+        run: npm publish --access public

@@ -85,3 +85,11 @@ npx playwright test
 ```
 
 Failed tests can attach Playwright artifacts (screenshots, traces) to the matching TestRail result when files exist on disk.
+
+## Releasing
+
+1. Bump `version` in `package.json` and merge the change.
+2. Create a new [GitHub release](https://github.com/graffhyrum/playwright-testrail/releases/new) for that version (the release tag should match the version).
+3. Publishing runs automatically via [trusted publishing](https://docs.npmjs.com/trusted-publishers) when the release is published; the `Publish` workflow builds, lints, tests, and runs `npm publish --access public` with OIDC (no npm tokens in the repository).
+
+Configure the `@graffhyrum/playwright-testrail` package on npmjs.com with a trusted publisher for this GitHub repository, and use a GitHub Actions environment named `npm` if you want deployment protection rules.
