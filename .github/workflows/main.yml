@@ -8,16 +8,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: pnpm/action-setup@v2
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
         with:
-          version: 7
-      - uses: actions/setup-node@v2
+          version: 9
+
+      - uses: actions/setup-node@v4
         with:
-          node-version: 21.x
-          cache: "pnpm"
+          node-version: 22
+          cache: pnpm
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint && pnpm run build
-
-
