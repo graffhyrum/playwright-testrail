@@ -16,7 +16,11 @@ function main(): number {
   const staged = listStaged(root);
   const tsFiles = staged.filter((file) => tsPattern.test(file));
   if (tsFiles.length > 0) {
-    const lint = run(root, ["bun", "lint", "--type-aware", ...tsFiles]);
+    const lint = run(root, [
+      "bun",
+      "./node_modules/oxlint/bin/oxlint",
+      ...tsFiles,
+    ]);
     if (lint !== 0) {
       return lint;
     }
