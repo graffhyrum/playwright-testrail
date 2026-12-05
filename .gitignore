@@ -6,6 +6,7 @@
 **/node_modules
 
 # testing
+/tr-attach-*
 /coverage
 /test-results
 /playwright-report
