@@ -1,45 +1,87 @@
-# playwright-testrail
+# @graffhyrum/playwright-testrail
 
-> A Playwright reporter for TestRail
-
-[![npm](https://img.shields.io/npm/dm/playwright-testrail.svg)](https://www.npmjs.com/package/playwright-testrail) [![npm](https://img.shields.io/npm/v/playwright-testrail.svg)](https://www.npmjs.com/package/playwright-testrail)
+Playwright reporter that uploads test results to TestRail.
 
 ## Installation
 
 ```bash
-npm i -D playwright-testrail
+npm i -D @graffhyrum/playwright-testrail @playwright/test
 ```
 
-or via yarn:
-
-```bash
-yarn add playwright-testrail --dev
-```
+`@playwright/test` is a peer dependency (version 1.40 or newer).
 
 ## Usage
 
-Add **playwright-testrail** into **playwright.config.ts**:
+Register the reporter in `playwright.config.ts`:
 
-```js
-{
-  reporter: "playwright-testrail";
-}
+```typescript
+import {defineConfig} from '@playwright/test';
+
+export default defineConfig({
+  reporter: [['@graffhyrum/playwright-testrail']],
+});
 ```
 
-Or pass the same value via command line:
+Or pass it on the command line:
 
 ```bash
-npx playwright test --reporter=playwright-testrail
+npx playwright test --reporter=@graffhyrum/playwright-testrail
 ```
 
----
+When developing this package locally, you can point at the built entry with a relative path instead.
 
-## Environment Variables
+## Environment variables
 
-These can be set either with the CLI or via a `.env` file.
+Values can be set in the shell or loaded from a `.env` file in the project root.
 
-- `TESTRAIL_HOST` - TestRail host EG: `https://yourcompany.testrail.io`
-- `TESTRAIL_USERNAME` - TestRail username
-- `TESTRAIL_API_KEY` - TestRail API key
-- `TESTRAIL_PROJECT_ID` - TestRail project ID
-- `TESTRAIL_RUN_ID` - Optional TestRail run ID, if not provided, a new run will be created, otherwise, the test results will be added to the existing run
+| Variable | Required | Description |
+| --- | --- | --- |
+| `TESTRAIL_HOST` | Yes | TestRail base URL (for example `https://yourcompany.testrail.io`) |
+| `TESTRAIL_USERNAME` | Yes | TestRail username or email |
+| `TESTRAIL_PASSWORD` | Yes | TestRail API key or password (TestRail calls this the API key in the UI) |
+| `TESTRAIL_PROJECT_ID` | Yes | Numeric project ID |
+| `TESTRAIL_RUN_ID` | No | Existing run ID; if omitted, a new run is created |
+| `TESTRAIL_RUN_BASE_NAME` | No | Prefix for auto-created run names (default: `Playwright Automated Test Run - `) |
+
+When `CI=true`, the reporter closes the TestRail run after uploads finish.
+
+## Mapping tests to TestRail case IDs
+
+The reporter reads Playwright test annotations with `type: 'test_id'`. The `description` must be the TestRail case reference including the `C` prefix (for example `C42` for case 42).
+
+Title-based naming such as `C42 - my test` is a common convention in specs, but only annotations are sent to TestRail. Add an annotation explicitly when your Playwright version does not attach one automatically:
+
+```typescript
+import {test, expect} from '@playwright/test';
+
+test('checkout flow', async ({}, testInfo) => {
+  testInfo.annotations.push({type: 'test_id', description: 'C42'});
+  expect(true).toBeTruthy();
+});
+```
+
+Tests without a `test_id` annotation are not uploaded. If no annotated tests run, the reporter skips TestRail API calls.
+
+## Example
+
+```typescript
+// playwright.config.ts
+import {defineConfig} from '@playwright/test';
+
+export default defineConfig({
+  reporter: [['list'], ['@graffhyrum/playwright-testrail']],
+  use: {
+    trace: 'retain-on-failure',
+  },
+});
+```
+
+```bash
+export TESTRAIL_HOST="https://example.testrail.io"
+export TESTRAIL_USERNAME="you@example.com"
+export TESTRAIL_PASSWORD="your-api-key"
+export TESTRAIL_PROJECT_ID="1"
+npx playwright test
+```
+
+Failed tests can attach Playwright artifacts (screenshots, traces) to the matching TestRail result when files exist on disk.
