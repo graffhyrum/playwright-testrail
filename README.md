@@ -99,7 +99,7 @@ Configure the `@graffhyrum/playwright-testrail` package on npmjs.com with a trus
 This repository uses [Bun](https://bun.sh) and the [ts-template](https://github.com/graffhyrum/ts-template) v0.3.1 quality gate.
 
 ```bash
-bun install --frozen-lockfile
+bun install --frozen-lockfile   # sets git core.hooksPath → githooks (no-op outside a git checkout)
 bun run vet        # fmt, audit, typecheck, lint, rule-validator, stepdown, crap4ts, mutate4ts, coverage tests
 bun run build      # tsup → dist/
 bun run test:e2e   # Playwright demos (install browsers first)
