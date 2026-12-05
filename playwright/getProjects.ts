@@ -1,19 +1,19 @@
-import {
+import type {
   PlaywrightTestOptions,
   PlaywrightWorkerOptions,
   Project,
-} from '@playwright/test';
+} from "@playwright/test";
 
 type ConfigProject = Project<PlaywrightTestOptions, PlaywrightWorkerOptions>;
 
-export const SETUP_PROJECT_NAME = '__setup__';
-export const TEARDOWN_PROJECT_NAME = '__teardown__';
+export const SETUP_PROJECT_NAME = "__setup__";
+export const TEARDOWN_PROJECT_NAME = "__teardown__";
 
-const setupGlob = '**/setup.ts';
-const teardownGlob = '**/teardown.ts';
+const setupGlob = "**/setup.ts";
+const teardownGlob = "**/teardown.ts";
 
 export function getProjects(
-  testProjects: ConfigProjectForCreate[]
+  testProjects: ConfigProjectForCreate[],
 ): ConfigProject[] {
   const projArr: ConfigProject[] = [
     {
@@ -36,7 +36,7 @@ export function getProjects(
   return projArr;
 
   function getItems(): ConfigProject[] {
-    return testProjects.map(y => {
+    return testProjects.map((y) => {
       return {
         ...y,
         dependencies: [SETUP_PROJECT_NAME],
@@ -45,4 +45,4 @@ export function getProjects(
   }
 }
 
-export type ConfigProjectForCreate = Omit<ConfigProject, 'dependencies'>;
+export type ConfigProjectForCreate = Omit<ConfigProject, "dependencies">;

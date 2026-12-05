@@ -1,27 +1,37 @@
 name: Publish
-on:
-  push:
-    branches:
-      - "main"
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
+    environment: npm
     steps:
-      - uses: actions/checkout@v3
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 7
-      - uses: actions/setup-node@v2
-        with:
-          node-version: 21.x
-          cache: "pnpm"
+      - uses: actions/checkout@v4
 
-      - run: pnpm install --frozen-lockfile
-      - name: Create Release Pull Request or Publish
-        id: changesets
-        uses: changesets/action@v1
+      - uses: oven-sh/setup-bun@v2
         with:
-          publish: pnpm run build
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run vet
+
+      - run: bun run build
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@latest
+
+      - name: Publish to npm
+        run: npm publish --access public

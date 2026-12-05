@@ -1,0 +1,10 @@
+[test]
+coverageSkipTestFiles = true
+coveragePathIgnorePatterns = [
+  "**/*.test.ts",
+  "**/*.spec.ts",
+  "scripts/**",
+  "playwright/**",
+  "node_modules/**",
+  "dist/**",
+]
